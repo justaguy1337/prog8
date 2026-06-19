@@ -1,0 +1,58 @@
+wget https://download.oracle.com/java/21/latest/jdk-21_linux-x64_bin.tar.gz
+tar -xvzf jdk-21_linux-x64_bin.tar.gz
+mv jdk-21* ~/jdk21
+export JAVA_HOME=$HOME/jdk21
+export PATH=$JAVA_HOME/bin:$PATH
+java -version
+
+wget https://archive.apache.org/dist/maven/maven-3/3.9.5/binaries/apache-maven-3.9.5-bin.tar.gz
+tar -xvzf apache-maven-3.9.5-bin.tar.gz
+mv ~/apache-maven-3.9.5 ~/maven
+echo 'export PATH=$PATH:~/maven/bin' >> ~/.bashrc
+source ~/.bashrc
+mvn -version
+
+cd Desktop
+
+mvn archetype:generate -DgroupId=com.example -DartifactId=hello-world -DarchetypeArtifactId=maven-archetype-quickstart -DinteractiveMode=false
+
+cd hello-world
+
+mvn package
+
+java -cp target/hello-world-1.0-SNAPSHOT.jar com.example.App
+
+wget https://get.jenkins.io/war-stable/latest/jenkins.war
+
+java -Xms512m -Xmx1024m -jar jenkins.war --httpPort=9090
+
+cat ~/.jenkins/secrets/initialAdminPassword
+
+gedit hosts.ini
+[local]
+localhost ansible_connection=local
+
+- name: Deploy Maven Artifact
+  hosts: local
+  tasks:
+    - name: Create deploy directory
+      file:
+        path: /home/student/deploy
+        state: directory
+
+    - name: Copy JAR
+      copy:
+        src: /home/student/hello-world/target/hello-world-1.0-SNAPSHOT.jar
+        dest: /home/student/deploy/
+
+    - name: Run JAR
+      command: java -jar /home/student/deploy/hello-world-1.0-SNAPSHOT.jar
+
+
+mvn clean package
+
+ls -l /home/student/hello-world/target/
+
+ansible-playbook -i /home/student/hosts.ini /home/student/setup.yml
+
+java -jar /home/student/deploy/hello-world-1.0-SNAPSHOT.jar
